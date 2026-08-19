@@ -1,0 +1,16 @@
+node_modules/
+.next/
+dist/
+build/
+.vercel/
+.env*
+!.env.example
+.dev.vars*
+.wrangler/
+.cache/
+.turbo/
+__pycache__/
+*.pyc
+coverage/
+.DS_Store
+*.tsbuildinfo
