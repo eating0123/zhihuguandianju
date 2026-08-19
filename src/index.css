@@ -1,0 +1,44 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(60rem 36rem at 50% -12rem, rgba(212, 175, 55, 0.18), transparent 62%),
+    radial-gradient(120% 120% at 50% 0%, #4a1119 0%, #3a0d14 45%, #2a090f 100%);
+  background-attachment: fixed;
+  color: #f5eee2;
+  font-family: 'Noto Serif SC', Georgia, 'Songti SC', serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* 防止移动端长按选择/弹出菜单影响“长按查看手牌” */
+.no-select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.card-face {
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

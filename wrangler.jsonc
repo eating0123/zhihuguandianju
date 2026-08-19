@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tanpai",
+  "compatibility_date": "2026-08-03",
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tanpai-db",
+      "database_id": "641354e2-0c97-455a-93ed-ed2eb5123ced"
+    }
+  ]
+}
