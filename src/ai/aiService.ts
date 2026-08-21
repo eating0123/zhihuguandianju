@@ -4,6 +4,7 @@ import { localSacrificeMeaning, buildSource } from '../domain/events'
 import { getCardName } from '../domain/values'
 import { safeParseEvent, safeParseSacrifices, safeParseSummary, type AISacrifice } from '../domain/schema'
 import { relationLabel } from '../domain/relations'
+import { primaryConflict, topicPackById } from '../domain/topicPacks'
 
 /**
  * AI 能力检测：只要能走 /api/ai 代理就认为有 AI。
@@ -40,6 +41,7 @@ function sanitize(text: string): string {
 
 /** 生成下一轮事件（有因果、引用上一轮真实选择）；AI 失败时回退本地 */
 export async function generateNextEvent(state: GameState): Promise<EventScenario> {
+  const topicPack = topicPackById(state.topicPackId)
   const last = state.rounds[state.rounds.length - 1]
   const lastStats = last
     ? last.sacrifices.reduce<Record<string, number>>((acc, s) => {
@@ -57,13 +59,13 @@ export async function generateNextEvent(state: GameState): Promise<EventScenario
     .map((p) => `玩家「${p.name}」当前手牌：${p.hand.map(getCardName).join('、') || '（无）'}`)
     .join('\n')
 
-  const system = `你是一个为多人价值取舍游戏《摊牌》编写剧情的助手。关系类型：${relationLabel(state.relation)}。
+  const system = `你是一个为多人观点游戏《摊牌·知乎观点局》编写剧情的助手。关系类型：${relationLabel(state.relation)}。本局议题：${state.topicTitle ?? '未指定'}。核心价值冲突：${primaryConflict(topicPack)}。
 要求：
 - 只输出一个 JSON 对象，字段为 title（不超过 24 字）、description（不超过 120 字）、source（不超过 80 字，承接上一轮，说明"因为上一轮……这一轮发生了"）。
 - 事件必须基于上一轮真实选择产生因果，不能随机抽题。
 - 严禁包含家暴、自杀、严重疾病诊断、违法行为等可能造成强烈心理伤害的内容。
 - 不评判、不诊断、不给出道德结论。`
-  const user = `上一轮事件：${last?.event.title ?? '（第一轮）'}\n上一轮匿名分布：${last ? Object.entries(lastStats).map(([c, n]) => `${getCardName(c)}×${n}`).join('，') : '（无）'}\n${playerInfo}\n请生成下一轮共同事件。`
+  const user = `本局议题：${state.topicTitle ?? '未指定'}\n上一轮事件：${last?.event.title ?? '（第一轮）'}\n上一轮实际退让分布：${last ? Object.entries(lastStats).map(([c, n]) => `${getCardName(c)}×${n}`).join('，') : '（无）'}\n${playerInfo}\n请生成下一轮共同事件。`
 
   const raw = await chatJSON(system, user)
   const parsed = safeParseEvent(raw)
@@ -115,7 +117,7 @@ export async function generateSummary(state: GameState): Promise<string> {
   const diff = stats.mostDifferentiated ? getCardName(stats.mostDifferentiated) : null
 
   const system = `你是《摊牌》游戏的总结助手。只输出 JSON：{ "text": 一段不超过 200 字的中立总结 }。不评判、不诊断、不计算兼容度、不给出人格或关系标签。`
-  const user = `关系类型：${relationLabel(state.relation)}。\n${playerLines}\n群体最常共同保留：${common}。差异最大的价值：${diff ?? '无明显差异'}。请写一段中立总结。`
+  const user = `本局议题：${state.topicTitle ?? '未指定'}。关系类型：${relationLabel(state.relation)}。\n${playerLines}\n群体最常共同保留：${common}。差异最大的价值：${diff ?? '无明显差异'}。请写一段中立总结。`
 
   const raw = await chatJSON(system, user)
   const parsed = safeParseSummary(raw)

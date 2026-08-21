@@ -22,9 +22,11 @@ import {
   allSacrificesSubmitted,
   mustPredict,
   predictionOptions,
+  restartGame,
 } from './engine'
 import type { GameState } from './types'
 import { VALUE_CARDS } from './values'
+import { CACHED_TOPIC_PACKS } from './topicPacks'
 
 const ALL = VALUE_CARDS.map((c) => c.id)
 
@@ -69,9 +71,58 @@ describe('createGame', () => {
     expect(s.phase).toBe('lobby')
     expect(s.roomCode).toHaveLength(6)
   })
+  it('把同一个观点包写入房间状态并用于第一轮事件', () => {
+    let s = createGame({ mode: 'single', relation: 'friends', playerNames: ['A', 'B'], topicPackId: 'cached-city-companionship' })
+    expect(s.topicPackId).toBe('cached-city-companionship')
+    expect(s.topicTitle).toBe('城市、高薪与陪伴')
+    s = submitInitial(s, 'p1', ALL.slice(0, 6))
+    s = submitInitial(s, 'p2', ALL.slice(6, 12))
+    s = revealInitial(s)
+    expect(currentRound(s).event.source).toContain('个人成长 vs 陪伴责任')
+  })
+  it('真实观点包快照会随房间状态传递，并标注为知乎真实来源', () => {
+    const livePack = {
+      ...CACHED_TOPIC_PACKS[0],
+      sourceMode: 'zhihu_search' as const,
+      analysisMode: 'zhida' as const,
+      questionUrl: 'https://www.zhihu.com/question/1',
+      fetchedAt: Date.now(),
+      sources: [],
+    }
+    let s = createGame({ mode: 'single', relation: 'friends', playerNames: ['A', 'B'], topicPack: livePack })
+    expect(s.topicPack).toBe(livePack)
+    s = submitInitial(s, 'p1', ALL.slice(0, 6))
+    s = submitInitial(s, 'p2', ALL.slice(6, 12))
+    s = revealInitial(s)
+    expect(currentRound(s).event.source).toContain('知乎真实来源整理')
+  })
   it('人数限制', () => {
     expect(() => createGame({ mode: 'single', relation: 'friends', playerNames: ['A'] })).toThrow()
     expect(() => createGame({ mode: 'single', relation: 'friends', playerNames: ['1', '2', '3', '4', '5', '6', '7'] })).toThrow()
+  })
+})
+
+describe('重新开始本局', () => {
+  it('保留题目、关系、玩家和房间，只清空进度', () => {
+    let state = createGame({
+      mode: 'single',
+      relation: 'friends',
+      playerNames: ['A', 'B'],
+      topicPackId: 'cached-stability-passion',
+    })
+    state = submitInitial(state, 'p1', ALL.slice(0, 6))
+    state = submitInitial(state, 'p2', ALL.slice(6, 12))
+    state = revealInitial(state)
+    const restarted = restartGame(state)
+
+    expect(restarted.roomCode).toBe(state.roomCode)
+    expect(restarted.topicPackId).toBe(state.topicPackId)
+    expect(restarted.relation).toBe(state.relation)
+    expect(restarted.players.map((player) => player.name)).toEqual(['A', 'B'])
+    expect(restarted.players.every((player) => player.initial.length === 0 && player.hand.length === 0)).toBe(true)
+    expect(restarted.phase).toBe('card_selection')
+    expect(restarted.rounds).toEqual([])
+    expect(restarted.history).toEqual([])
   })
 })
 

@@ -97,8 +97,8 @@ function buildSource(c: NextContext): string {
     return `上一件事过去之后，新的处境悄悄到来——`
   }
 
-  if (dom && uni) return `上一轮，大家几乎都选择了守住「${dom}」，只有一个人独自把「${uni}」放在了更前面。就这样，这件事发生了——`
-  if (dom) return `上一轮，大家不约而同地把「${dom}」护在了最前面，随之而来的，是这件事——`
+  if (dom && uni) return `上一轮，多数人都让「${dom}」暂时退让，只有一个人选择放下「${uni}」。不同的代价把事情推到了这里——`
+  if (dom) return `上一轮，大家不约而同地让「${dom}」暂时退让，带着这份共同代价，新的处境出现了——`
   return `上一件事过去之后，新的处境悄悄到来——`
 }
 

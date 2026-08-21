@@ -1,0 +1,8 @@
+# 复制为 .dev.vars 后填入真实值。不要提交 .dev.vars。
+ZHIHU_ACCESS_SECRET=""
+ZHIHU_ZHIDA_MODEL="zhida-fast-1p5"
+
+# 可选：保留现有 DeepSeek 事件生成能力。
+DEEPSEEK_API_KEY=""
+DEEPSEEK_API_BASE="https://api.deepseek.com"
+DEEPSEEK_MODEL="deepseek-chat"

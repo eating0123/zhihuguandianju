@@ -1,4 +1,5 @@
 import { z } from 'zod'
+export { topicPackSchema, topicSourceSchema } from './topicPacks'
 
 /** 事件结构化输出 */
 export const aiEventSchema = z.object({

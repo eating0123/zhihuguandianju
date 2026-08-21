@@ -4,14 +4,17 @@ import type { GameState, Player, GameRound } from '../domain/types'
 import { groupStats, displayRounds } from '../domain/engine'
 import { getCardName, VALUE_BY_ID } from '../domain/values'
 import { relationLabel } from '../domain/relations'
+import { primaryConflict, topicPackById } from '../domain/topicPacks'
 import { generateSummary } from '../ai/aiService'
 import QRCode from 'qrcode'
 import { Button, Panel, Tag } from './components'
+import { Kanshan } from './kanshan'
+import { ZhihuMark } from './zhihuMark'
 
 const W = 1080
 const H = 1440
 const SHARE_URL = typeof window !== 'undefined' ? `${window.location.origin}/` : 'https://tandao.example/'
-const TAGLINE = '和身边的人一起面对两难，看彼此会舍什么、留什么？'
+const TAGLINE = '一道知乎问题，一场朋友之间的摊牌。'
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -145,11 +148,13 @@ export async function buildPersonalCanvas(state: GameState, player: Player): Pro
   ctx.textBaseline = 'middle'
   ctx.fillText('摊牌', W / 2, 130)
   ctx.fillStyle = 'rgba(245,238,226,0.7)'
-  ctx.font = '30px "Noto Serif SC", serif'
-  ctx.fillText(`${relationLabel(state.relation)} · ${state.players.length} 人${state.demo ? ' · 极速演示' : ''}`, W / 2, 200)
+  ctx.font = '28px "Noto Serif SC", serif'
+  ctx.fillText('知乎观点局', W / 2, 198)
+  ctx.font = '24px "Noto Serif SC", serif'
+  ctx.fillText(`${relationLabel(state.relation)} · ${state.players.length} 人${state.demo ? ' · 极速演示' : ''}`, W / 2, 238)
   ctx.fillStyle = '#f5eee2'
   ctx.font = '44px "Noto Serif SC", serif'
-  ctx.fillText(`${player.name} 的摊牌卡`, W / 2, 280)
+  ctx.fillText(`${player.name} 的摊牌卡`, W / 2, 298)
 
   // two final cards (visual center)
   const cardW = 360
@@ -212,8 +217,10 @@ export async function buildGroupCanvas(state: GameState): Promise<HTMLCanvasElem
   ctx.textBaseline = 'middle'
   ctx.fillText('摊牌', W / 2, 130)
   ctx.fillStyle = 'rgba(245,238,226,0.7)'
-  ctx.font = '30px "Noto Serif SC", serif'
-  ctx.fillText(`${relationLabel(state.relation)} · ${state.players.length} 人 群体卡（匿名）`, W / 2, 200)
+  ctx.font = '28px "Noto Serif SC", serif'
+  ctx.fillText('知乎观点局', W / 2, 198)
+  ctx.font = '24px "Noto Serif SC", serif'
+  ctx.fillText(`${relationLabel(state.relation)} · ${state.players.length} 人 群体卡（匿名）`, W / 2, 238)
 
   // most retained value as center
   const top = stats.mostRetained[0] ? getCardName(stats.mostRetained[0]) : null
@@ -331,17 +338,18 @@ export function FinalResult() {
   const cur = state
   const rounds = displayRounds(cur)
   const stats = groupStats(cur)
+  const topicPack = cur.topicPack ?? topicPackById(cur.topicPackId)
 
   function openPersonal(p: Player) {
     buildPersonalCanvas(cur, p).then((canvas) => {
       const a = p.hand[0] ? getCardName(p.hand[0]) : '？'
       const b = p.hand[1] ? getCardName(p.hand[1]) : '？'
-      setPoster({ kind: 'personal', canvas, text: `我在《摊牌》里最后留下了「${a}」和「${b}」。如果是你，会留下什么？` })
+      setPoster({ kind: 'personal', canvas, text: `我在《摊牌·知乎观点局》里最后留下了「${a}」和「${b}」。如果是你，会留下什么？` })
     })
   }
   function openGroup() {
     buildGroupCanvas(cur).then((canvas) =>
-      setPoster({ kind: 'group', canvas, text: `我们在一局《摊牌》里，最常一起留下的是「${stats.mostRetained[0] ? getCardName(stats.mostRetained[0]) : '各自不同'}」。如果是你，会怎么选？` }),
+      setPoster({ kind: 'group', canvas, text: `我们在一局《摊牌·知乎观点局》里，最常一起留下的是「${stats.mostRetained[0] ? getCardName(stats.mostRetained[0]) : '各自不同'}」。如果是你，会怎么选？` }),
     )
   }
 
@@ -350,11 +358,15 @@ export function FinalResult() {
       <header className="mb-5 text-center">
         <Tag>{state.demo ? '极速演示 · 结果' : '最终结果'}</Tag>
         <h1 className="mt-3 font-serif text-4xl tracking-widest text-gold-400">摊牌</h1>
+        <p className="mt-1 text-xs tracking-[0.24em] text-cream-200/55">知乎观点局</p>
+        <ZhihuMark label="真实观点回看" className="mt-2" />
+        {state.topicTitle && <p className="mx-auto mt-3 max-w-lg font-serif text-base text-cream-50/90">{state.topicTitle}</p>}
         <p className="mt-1 text-sm text-cream-200/70">
           {relationLabel(state.relation)}
           {state.customNote ? ` · ${state.customNote}` : ''} · {state.players.length} 人
           {state.demo && ' · 仅完成 1 轮实时，其余为演示数据'}
         </p>
+        <Kanshan mood="idle" size={62} className="mx-auto mt-1 opacity-90" />
       </header>
 
       <div className="space-y-4">
@@ -403,6 +415,51 @@ export function FinalResult() {
         )}
       </Panel>
 
+      {topicPack && (
+        <Panel className="mt-5 space-y-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] text-cream-200/45"><span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-[#1772f6]" />反向阅读</p>
+              <h2 className="mt-1 font-serif text-xl text-gold-400">换个角度，再看一种答案</h2>
+            </div>
+            <Tag>{topicPack.sourceMode === 'cached' ? '本地演示' : '知乎真实来源'}</Tag>
+          </div>
+          <div className="rounded-2xl border border-cream-300/15 bg-cream-100/[0.025] p-4">
+            <p className="font-serif text-base text-cream-50">{topicPack.stanceClusters[1]?.label ?? '另一种值得理解的立场'}</p>
+            <p className="mt-2 text-sm leading-6 text-cream-200/70">{topicPack.stanceClusters[1]?.summary}</p>
+            <p className="mt-3 text-xs leading-5 text-cream-200/50">
+              推荐理由：本局围绕“{primaryConflict(topicPack)}”展开。这一角度与多数人的最终取舍形成补充，但不判断哪一种选择更正确。
+            </p>
+          </div>
+          {topicPack.sources.length > 0 ? (
+            <div className="space-y-2 border-t border-cream-300/10 pt-3">
+              <p className="text-xs text-cream-200/50">本局真实来源</p>
+              {topicPack.sources.slice(0, 3).map((source) => (
+                <a
+                  key={source.contentId}
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block rounded-xl border border-cream-300/10 bg-cream-100/[0.025] p-3 transition hover:border-[#1772f6]/50"
+                >
+                  <p className="text-sm leading-5 text-cream-100/90">{source.title}</p>
+                  <p className="mt-1 text-[11px] text-cream-200/45">
+                    {source.authorName}{source.authorBadgeText ? ` · ${source.authorBadgeText}` : ''} · {source.voteUpCount} 赞同
+                  </p>
+                </a>
+              ))}
+              <p className="text-[11px] leading-5 text-cream-200/40">
+                来源由知乎开放平台返回；观点摘要{topicPack.analysisMode === 'zhida' ? '由知乎直答整理' : '暂用本地安全模板整理'}，不代表知乎官方立场。
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs leading-5 text-cream-200/45">
+              本局使用明确标注的本地演示题包，不展示虚构的作者、互动数或原文链接。
+            </p>
+          )}
+        </Panel>
+      )}
+
       <Panel className="mt-5 flex flex-wrap gap-2">
         {state.players.map((p) => (
           <Button key={p.id} variant="ghost" onClick={() => openPersonal(p)}>
@@ -417,13 +474,13 @@ export function FinalResult() {
           onClick={async () => {
             if (navigator.share) {
               try {
-                await navigator.share({ title: '摊牌', text: '和身边的人一起面对两难。', url: SHARE_URL })
+                await navigator.share({ title: '摊牌·知乎观点局', text: TAGLINE, url: SHARE_URL })
                 return
               } catch {
                 /* 用户取消 */
               }
             }
-            await copyText(`我在玩《摊牌》——和身边的人一起面对两难。${SHARE_URL}`)
+            await copyText(`我在玩《摊牌·知乎观点局》——${TAGLINE}${SHARE_URL}`)
             setStatus('分享链接已复制')
           }}
         >

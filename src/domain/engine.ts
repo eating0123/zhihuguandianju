@@ -9,6 +9,8 @@ import type {
 } from './types'
 import type { RelationType as RT } from './relations'
 import { pickFirstEvent, buildFollowUp, localSacrificeMeaning, mulberry32, type NextContext } from './events'
+import { primaryConflict, topicPackById } from './topicPacks'
+import type { TopicPack } from './topicPacks'
 
 export const SCHEMA_VERSION = 1
 export const INITIAL_COUNT = 6
@@ -20,6 +22,8 @@ export interface CreateConfig {
   customNote?: string
   playerNames: string[]
   demo?: boolean
+  topicPackId?: string
+  topicPack?: TopicPack
 }
 
 function genRoomCode(): string {
@@ -49,6 +53,7 @@ export function createGame(cfg: CreateConfig): GameState {
   if (cfg.mode === 'multi' && names.length < 1) throw new Error('至少需要房主昵称')
   if (names.length > 6) throw new Error('最多 6 名玩家')
   const players = names.map((n, i) => makePlayer(`p${i + 1}`, n, i === 0))
+  const topicPack = cfg.topicPack ?? topicPackById(cfg.topicPackId)
   return {
     version: SCHEMA_VERSION,
     mode: cfg.mode,
@@ -56,12 +61,31 @@ export function createGame(cfg: CreateConfig): GameState {
     roomCode: cfg.mode === 'multi' ? genRoomCode() : 'LOCAL',
     relation: cfg.relation,
     customNote: cfg.customNote,
+    topicPackId: topicPack?.id,
+    topicTitle: topicPack?.questionTitle,
+    topicUrl: topicPack?.questionUrl || undefined,
+    topicPack,
     activePlayerIndex: 0,
     passedTo: [],
     players,
     phase: cfg.mode === 'multi' ? 'lobby' : 'card_selection',
     rounds: [],
     demoRounds: cfg.demo ? [] : undefined,
+    history: [],
+    createdAt: Date.now(),
+  }
+}
+
+/** 保留本局配置与玩家，只清空进行中的选择和轮次。 */
+export function restartGame(state: GameState): GameState {
+  return {
+    ...state,
+    activePlayerIndex: 0,
+    passedTo: [],
+    players: state.players.map((player) => makePlayer(player.id, player.name, player.isHost)),
+    phase: 'card_selection',
+    rounds: [],
+    demoRounds: state.demo ? [] : undefined,
     history: [],
     createdAt: Date.now(),
   }
@@ -147,9 +171,18 @@ function buildNextContext(state: GameState, roundNumber: number, _rng: () => num
 
 function makeRound(state: GameState, rng: () => number): GameRound {
   const roundNumber = state.rounds.length + 1
+  const topicPack = state.topicPack ?? topicPackById(state.topicPackId)
+  const topicSeed = topicPack?.eventSeeds[0]
   const event: EventScenario =
     roundNumber === 1
-      ? pickFirstEvent(state.relation, rng)
+      ? topicSeed
+        ? {
+            id: `topic_${topicPack.id}_1`,
+            source: `本轮观点来源：${primaryConflict(topicPack)} · ${topicPack.sourceMode === 'cached' ? '本地演示题包（非实时检索）' : '知乎真实来源整理'}`,
+            title: topicSeed.title,
+            description: topicSeed.description,
+          }
+        : pickFirstEvent(state.relation, rng)
       : buildFollowUp(state.relation, buildNextContext(state, roundNumber, rng))
   const focus = focusPlayerIdFor(state.players, roundNumber)
   const startHands: Record<string, string[]> = {}
@@ -172,9 +205,20 @@ function makeRound(state: GameState, rng: () => number): GameRound {
 export function nextEventFor(state: GameState, seed?: number): EventScenario {
   const rng = seed !== undefined ? mulberry32(seed) : Math.random
   const roundNumber = state.rounds.length + 1
-  return roundNumber === 1
-    ? pickFirstEvent(state.relation, rng)
-    : buildFollowUp(state.relation, buildNextContext(state, roundNumber, rng))
+  if (roundNumber === 1) {
+    const topicPack = state.topicPack ?? topicPackById(state.topicPackId)
+    const topicSeed = topicPack?.eventSeeds[0]
+    if (topicPack && topicSeed) {
+      return {
+        id: `topic_${topicPack.id}_1`,
+        source: `本轮观点来源：${primaryConflict(topicPack)} · ${topicPack.sourceMode === 'cached' ? '本地演示题包（非实时检索）' : '知乎真实来源整理'}`,
+        title: topicSeed.title,
+        description: topicSeed.description,
+      }
+    }
+    return pickFirstEvent(state.relation, rng)
+  }
+  return buildFollowUp(state.relation, buildNextContext(state, roundNumber, rng))
 }
 
 /** 进入新一轮（事件阶段） */

@@ -22,6 +22,7 @@ import {
   enterPredictionReveal,
   enterRoundComplete,
   autoAdvance,
+  restartGame as restartGameState,
   type CreateConfig,
 } from '../domain/engine'
 import { createTransport, type Transport } from '../sync/transport'
@@ -47,6 +48,7 @@ interface GameContextValue {
   enterRoundComplete: () => void
   completeRound: () => void
   finishDemo: () => void
+  restartCurrentGame: () => void
   reset: () => void
 }
 
@@ -190,6 +192,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     enterRoundComplete: () => state && commit(enterRoundComplete(state)),
     completeRound: () => state && commit(completeRound(state)),
     finishDemo: () => state && commit(injectDemoRounds(state)),
+    restartCurrentGame: () => state && commit(restartGameState(state)),
     reset: () => {
       teardown()
       try {

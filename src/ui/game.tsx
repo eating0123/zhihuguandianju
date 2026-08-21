@@ -23,6 +23,8 @@ import {
   cx,
 } from './components'
 import { FinalResult } from './share'
+import { Kanshan } from './kanshan'
+import { ZhihuMark } from './zhihuMark'
 
 function useMe(state: GameState): Player | null {
   const { devicePlayerId } = useGame()
@@ -38,16 +40,96 @@ function GameHeader({ sub }: { sub?: string }) {
     <div className="mb-4 flex items-center justify-between">
       <div>
         <div className="font-serif text-xl tracking-widest text-gold-400">摊牌</div>
+        {state.topicTitle && <div className="mt-0.5 max-w-[15rem] truncate text-[11px] text-cream-200/45">知乎观点局 · {state.topicTitle}</div>}
         <div className="text-xs text-cream-200/60">
           {relationLabel(state.relation)}
           {state.customNote ? ` · ${state.customNote}` : ''} · {state.mode === 'single' ? '单设备' : '多设备'}
           {state.players.length} 人
         </div>
       </div>
-      <div className="text-right">
-        {state.demo && <Tag className="mb-1">极速演示</Tag>}
-        <div className="text-sm text-cream-200/70">{sub ?? `第 ${round} / ${state.demo ? 1 : 4} 轮`}</div>
+      <div className="flex items-center gap-2">
+        <Kanshan mood="idle" size={56} className="shrink-0" />
+        <div className="text-right">
+          <ZhihuMark label="观点局" className="mb-1 hidden sm:inline-flex" />
+          {state.demo && <Tag className="mb-1 ml-1">极速演示</Tag>}
+          <div className="text-sm text-cream-200/70">{sub ?? `第 ${round} / ${state.demo ? 1 : 4} 轮`}</div>
+        </div>
       </div>
+    </div>
+  )
+}
+
+function GameMenu() {
+  const { state, devicePlayerId, restartCurrentGame, reset } = useGame()
+  const [open, setOpen] = useState(false)
+  const [confirming, setConfirming] = useState<'restart' | 'exit' | null>(null)
+  if (!state) return null
+  const canRestart = state.mode === 'single' || state.players[0]?.id === devicePlayerId
+  const exitLabel = state.mode === 'multi' ? '退出房间' : '返回选题页'
+
+  function close() {
+    setConfirming(null)
+    setOpen(false)
+  }
+
+  function confirmAction() {
+    if (confirming === 'restart') restartCurrentGame()
+    if (confirming === 'exit') reset()
+    close()
+  }
+
+  return (
+    <div className="fixed right-4 top-4 z-50 sm:right-6 sm:top-5">
+      <button
+        type="button"
+        aria-label="本局菜单"
+        aria-expanded={open}
+        onClick={() => {
+          setConfirming(null)
+          setOpen((value) => !value)
+        }}
+        className="flex h-9 min-w-9 items-center justify-center rounded-full border border-cream-300/20 bg-wine-950/90 px-2 text-lg tracking-[0.12em] text-cream-100/75 shadow-lg backdrop-blur transition hover:border-gold-500/45 hover:text-gold-300"
+      >
+        ···
+      </button>
+
+      {open && (
+        <div role="dialog" aria-label="本局菜单" className="absolute right-0 top-11 w-64 rounded-2xl border border-cream-300/20 bg-wine-950/95 p-3 shadow-2xl shadow-black/40 backdrop-blur">
+          {confirming ? (
+            <div className="space-y-3">
+              <div>
+                <p className="font-serif text-base text-cream-50">
+                  {confirming === 'restart' ? '重新开始本局？' : `${exitLabel}？`}
+                </p>
+                <p className="mt-1 text-xs leading-5 text-cream-200/55">
+                  {confirming === 'restart'
+                    ? '保留题目、关系和玩家，清空当前所有取舍进度。'
+                    : '当前游戏进度将被清空，并返回选题页面。'}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="ghost" onClick={() => setConfirming(null)}>取消</Button>
+                <Button onClick={confirmAction}>确认</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <p className="px-1 pb-1 text-xs text-cream-200/45">本局菜单</p>
+              {canRestart && (
+                <Button variant="ghost" onClick={() => setConfirming('restart')} className="w-full justify-start">
+                  重新开始本局
+                </Button>
+              )}
+              <Button variant="ghost" onClick={() => setConfirming('exit')} className="w-full justify-start">
+                {exitLabel}
+              </Button>
+              <Button variant="ghost" onClick={close} className="w-full justify-start">
+                继续游戏
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -232,7 +314,12 @@ function EventPhase() {
     <div className="animate-fade-in">
       <GameHeader />
       <Panel className="space-y-3">
-        {round.event.source && <p className="text-xs text-gold-400/80 italic">{round.event.source}</p>}
+        {round.event.source && (
+          <div className="rounded-xl border border-cream-300/10 bg-cream-100/[0.025] px-3 py-2">
+            <p className="text-xs leading-5 text-gold-400/80">{round.event.source}</p>
+            {round.roundNumber === 1 && <p className="mt-1 text-[11px] text-cream-200/40">来自本局观点包中的主要分歧</p>}
+          </div>
+        )}
         <h2 className="font-serif text-2xl text-cream-50">{round.event.title}</h2>
         <p className="leading-relaxed text-cream-100/90">{round.event.description}</p>
       </Panel>
@@ -556,6 +643,11 @@ function IdentityReveal() {
             )
           })}
       </div>
+      {state!.topicTitle && (
+        <p className="mt-4 rounded-xl border border-cream-300/10 bg-cream-100/[0.025] px-3 py-2 text-xs leading-5 text-cream-200/55">
+          这也是本局观点包中分歧最明显的一组价值。选择没有标准答案。
+        </p>
+      )}
       <p className="mb-2 mt-4 text-sm text-cream-200/70">身份猜测结果（不累计积分）：</p>
       <div className="space-y-2">
         {round.identityGuesses.map((g) => {
@@ -680,7 +772,8 @@ export function GameScreen() {
   }
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-lg px-4 pt-16 pb-8 sm:px-6 sm:pt-20">
+    <div className="relative mx-auto min-h-screen w-full max-w-lg px-4 pt-16 pb-8 sm:px-6 sm:pt-20">
+      <GameMenu />
       {content}
     </div>
   )

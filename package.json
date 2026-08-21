@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "摊牌 — 一款 AI 多人价值取舍游戏",
+  "description": "摊牌·知乎观点局 — 从一道知乎问题开始的 AI 多人观点游戏",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

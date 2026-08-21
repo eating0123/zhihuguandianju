@@ -1,5 +1,6 @@
 import type { RelationType } from './relations'
 import type { ValueCard } from './values'
+import type { TopicPack } from './topicPacks'
 
 export type GameMode = 'single' | 'multi'
 
@@ -97,6 +98,12 @@ export interface GameState {
   roomCode: string
   relation: RelationType
   customNote?: string
+  /** 本局统一使用的知乎观点包；多人加入者随房间状态读取。 */
+  topicPackId?: string
+  topicTitle?: string
+  topicUrl?: string
+  /** 本局题包快照：保证多人设备与结算页使用同一批可溯源内容。 */
+  topicPack?: TopicPack
   /** 单设备模式：当前轮到操作的玩家下标 */
   activePlayerIndex: number
   /** 单设备：当前阶段已为哪些玩家显示过遮挡提示 */

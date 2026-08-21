@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { Kanshan } from './kanshan'
+import { ZhihuMark } from './zhihuMark'
 
 interface Props {
   onEnter: () => void
@@ -118,10 +120,17 @@ export function LandingPage({ onEnter }: Props) {
           摊牌
         </h1>
 
+        <div className="-mt-2 flex items-center gap-3 text-cream-100/85">
+          <span className="h-px w-8 bg-gold-500/35" />
+          <span className="font-serif text-lg tracking-[0.35em] sm:text-xl">知乎观点局</span>
+          <span className="h-px w-8 bg-gold-500/35" />
+        </div>
+
         <p className="max-w-[22rem] font-serif text-base leading-8 tracking-wide text-cream-100/80 sm:text-lg">
-          和身边的人一起面对两难，<br />
-          看彼此会舍什么、留什么？
+          一道知乎问题，<br />
+          一场朋友之间的摊牌。
         </p>
+        <p className="max-w-xs text-xs leading-5 text-cream-200/50">从真实回答中的冲突开始，把抽象观点放进现实取舍。</p>
       </div>
 
       {/* 进入按钮 */}
@@ -141,10 +150,15 @@ export function LandingPage({ onEnter }: Props) {
           <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-cream-50/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
         </button>
         <p className="text-xs tracking-widest text-cream-300/40">TAP TO START</p>
+        <ZhihuMark label="开放平台内容能力" className="opacity-85" />
       </div>
 
       {/* 底部装饰 */}
       <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-wine-900/80 to-transparent" />
+      <div className="absolute bottom-3 right-2 z-20 flex flex-col items-center sm:bottom-5 sm:right-6">
+        <span className="mb-[-10px] rounded-full border border-cream-300/20 bg-wine-950/80 px-2.5 py-1 text-[10px] text-cream-100/70 shadow-lg backdrop-blur">刘看山来啦</span>
+        <Kanshan mood="hello" size={118} className="opacity-100" />
+      </div>
     </div>
   )
 }

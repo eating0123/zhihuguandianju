@@ -4,6 +4,7 @@
 
 - `/api/rooms`：使用 D1 保存多设备房间状态；
 - `/api/ai`：在服务端代理 AI 请求；
+- `/api/topic-packs`：同步知乎真实来源、调用知乎直答整理观点并缓存题包；
 - 单设备模式仍使用浏览器本地存储，不依赖 D1 或模型密钥。
 
 ## 1. 创建 Pages 项目
@@ -42,7 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_tandao_rooms_updated_at
   ON tandao_rooms(updated_at);
 ```
 
-SQL 保存在 `migrations/0001_tandao_rooms.sql`。
+房间 SQL 保存在 `migrations/0001_tandao_rooms.sql`；知乎接口缓存与真实题包表保存在 `migrations/0002_zhihu_topic_packs.sql`。执行迁移命令会按顺序应用两份文件。
 
 ## 3. 绑定数据库
 
@@ -59,7 +60,32 @@ SQL 保存在 `migrations/0001_tandao_rooms.sql`。
 
 Cloudflare 不需要旧环境中的 `DATABASE_URL`。
 
-## 4. 配置 AI（可选）
+## 4. 配置知乎开放平台（观点局必需）
+
+在知乎开放平台个人中心复制 Access Secret。不要把 Secret 写进前端变量、截图、聊天或 GitHub。
+
+本地调试时：
+
+1. 复制 `.dev.vars.example` 为 `.dev.vars`；
+2. 在 `.dev.vars` 中填写 `ZHIHU_ACCESS_SECRET`；
+3. 普通界面预览可先执行 `set -a; source .dev.vars; set +a; npm run dev`；需要同时验证 D1 时，再使用 Cloudflare Pages 本地运行方式。
+
+Cloudflare Pages 项目中进入 **Settings → Variables and Secrets**，新增：
+
+- `ZHIHU_ACCESS_SECRET`：Secret，知乎开放平台 Access Secret；
+- `ZHIHU_ZHIDA_MODEL`：普通变量，可选，默认 `zhida-fast-1p5`；如果账号已开通相应权限，也可使用 `zhida-thinking-1p5` 或 `zhida-agent`。
+
+项目提供三个同源服务端接口，浏览器不会直接接触 Secret：
+
+- `GET /api/zhihu/search?query=关键词&count=10`：知乎搜索，缓存 24 小时；
+- `GET /api/zhihu/hot?limit=10`：知乎热榜，缓存 1 小时；
+- `POST /api/zhihu/answer`：知乎直答 Agent，仅接受 `model`、`messages`，服务端固定 `stream: false`。
+- `GET /api/topic-packs`：读取 D1 中已同步的真实题包；
+- `POST /api/topic-packs`：按预设题目检索真实知乎来源，调用知乎直答整理观点并写入 D1。
+
+未配置或接口不可用时，游戏继续使用明确标注的本地观点包，不伪装成实时知乎数据。
+
+## 5. 配置现有事件 AI（可选）
 
 在 Pages 项目的 **Settings → Variables and Secrets** 中添加：
 
@@ -78,7 +104,7 @@ Cloudflare 不需要旧环境中的 `DATABASE_URL`。
 
 不要上传本地 `.env`；项目已忽略所有 `.env*` 和 `.dev.vars*` 文件。
 
-## 5. 免费额度
+## 6. 免费额度
 
 选择 Workers Free 计划即可。Cloudflare 前端静态资源免费；动态接口和 D1 使用免费额度。免费额度耗尽时，请求会暂时失败并在额度重置后恢复，不需要自动升级到付费计划。
 
