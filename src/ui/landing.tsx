@@ -51,7 +51,7 @@ function CardGlyph({ index }: { index: number }) {
       <polyline points="24,6 14,22 20,22 16,34 26,18 20,18 24,6" />
     </svg>,
   ]
-  return <div className="h-10 w-10 text-gold-400/60">{glyphs[index]}</div>
+  return <div className="h-10 w-10 text-gold-400/40">{glyphs[index]}</div>
 }
 
 const CARD_NAMES = ['信任', '自由', '陪伴', '坦诚', '独立', '责任']
@@ -87,7 +87,7 @@ export function LandingPage({ onEnter }: Props) {
           return (
             <div
               key={name}
-              className="absolute left-1/2 top-[36%] h-28 w-20 rounded-2xl border border-gold-600/15 bg-gradient-to-b from-wine-700/18 to-wine-900/22 shadow-xl shadow-wine-950/30"
+              className="absolute left-1/2 top-[36%] h-28 w-20 rounded-2xl border border-gold-600/10 bg-gradient-to-b from-wine-700/12 to-wine-900/14 shadow-xl shadow-wine-950/20"
               style={{
                 transform: `translateX(calc(-50% + ${tx}px)) translateY(${ty}px) rotate(${angle}deg)`,
                 transformOrigin: 'bottom center',
@@ -95,7 +95,7 @@ export function LandingPage({ onEnter }: Props) {
             >
               <div className="flex h-full flex-col items-center justify-center gap-2">
                 <CardGlyph index={i} />
-                <span className="font-serif text-xs text-cream-200/30">{name}</span>
+                <span className="font-serif text-xs text-cream-200/20">{name}</span>
               </div>
             </div>
           )
@@ -155,9 +155,9 @@ export function LandingPage({ onEnter }: Props) {
 
       {/* 底部装饰 */}
       <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-wine-900/80 to-transparent" />
-      <div className="absolute bottom-3 right-2 z-20 flex flex-col items-center sm:bottom-5 sm:right-6">
+      <div className="absolute bottom-3 left-2 z-20 flex flex-col items-center sm:bottom-5 sm:left-6">
         <span className="mb-[-10px] rounded-full border border-cream-300/20 bg-wine-950/80 px-2.5 py-1 text-[10px] text-cream-100/70 shadow-lg backdrop-blur">刘看山来啦</span>
-        <Kanshan mood="hello" size={118} className="opacity-100" />
+        <Kanshan mood="hello" size={104} className="opacity-100" />
       </div>
     </div>
   )
